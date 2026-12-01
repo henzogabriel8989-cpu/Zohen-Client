@@ -1,1 +1,53 @@
 
+name: Build Zohen Client
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Baixar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Java 8
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '8'
+
+      - name: Extrair codigo fonte
+        run: |
+          unzip -o ZohenSource.zip -d source
+
+      - name: Procurar projeto Gradle
+        run: |
+          FILE=$(find . -name build.gradle -not -path '*/.gradle/*' | head -n 1)
+          if [ -z "$FILE" ]; then
+            echo "ERRO: build.gradle nao encontrado."
+            echo "O codigo fonte precisa de arquivos de compilacao."
+            exit 1
+          fi
+          echo "Projeto encontrado: $FILE"
+          echo "PROJECT_DIR=$(dirname "$FILE")" >> $GITHUB_ENV
+
+      - name: Compilar Zohen Client
+        run: |
+          cd "$PROJECT_DIR"
+          if [ -f ./gradlew ]; then
+            chmod +x ./gradlew
+            ./gradlew build
+          else
+            gradle build
+          fi
+
+      - name: Salvar JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: ZohenClient
+          path: |
+            **/build/libs/*.jar
